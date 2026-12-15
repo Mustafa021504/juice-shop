@@ -1,0 +1,22 @@
+name: devsecops-pipeline
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install Semgrep
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install semgrep==1.188.0
+      - name: Run Semgrep
+        run: .venv/bin/semgrep scan --config p/owasp-top-ten --metrics=off --sarif -o semgrep_ci.sarif .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sast-report
+          path: semgrep_ci.sarif
