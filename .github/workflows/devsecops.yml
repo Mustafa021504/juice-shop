@@ -23,18 +23,15 @@ jobs:
 
   sca:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Run Dependency-Check
-        env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+      - name: Run Trivy (SCA)
         run: |
-          mkdir -p dc-out && chmod 777 dc-out
-          docker run --rm -e NVD_API_KEY -v "$PWD":/src -v "$PWD/dc-out":/report owasp/dependency-check:latest --scan /src --format JSON --format HTML --out /report --project juice-shop --nvdApiKey "$NVD_API_KEY"
+          mkdir -p sca-out && chmod 777 sca-out
+          docker run --rm -v "$PWD":/src -v "$PWD/sca-out":/out aquasec/trivy:latest fs --scanners vuln --format json -o /out/trivy.json /src
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: sca-report
-          path: dc-out
+          path: sca-out
        
