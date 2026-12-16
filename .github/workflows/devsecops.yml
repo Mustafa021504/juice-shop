@@ -34,4 +34,20 @@ jobs:
         with:
           name: sca-report
           path: sca-out
-       
+
+  dast:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start Juice Shop
+        run: |
+          docker run -d --name juice -p 3000:3000 bkimminich/juice-shop
+          for i in $(seq 1 40); do curl -sf http://localhost:3000 > /dev/null && break; sleep 3; done
+      - name: Run ZAP baseline
+        run: |
+          mkdir -p dast-out && chmod 777 dast-out
+          docker run --rm --network host -v "$PWD/dast-out":/zap/wrk:rw zaproxy/zap-stable zap-baseline.py -t http://localhost:3000 -J zap.json -r zap.html || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dast-report
+          path: dast-out
